@@ -130,7 +130,7 @@ uv run python hsa.py --dry-run
 
 Useful `process` flags: `--type {eob,receipt}` (override classification), `--confirm` / `--yes` (review or auto-accept), `--no-move` (don't rename/move), `--force` (reprocess an already-seen file), `--patient NAME` (who this run is for, used as Patient on Amazon rows). See `uv run python hsa.py <command> --help` for the full list.
 
-Every `process` run ends with a **run summary**: how many files were filed, which were skipped or failed and why, and what to check. That covers rows read from a scan, amounts converted from euros, and EOBs whose amounts don't add up. It also lists files in the folder that aren't PDFs, such as photos, which are never read. After a real run it adds a **to-do list from the sheet**: rows owed but not yet paid, by year and provider. `todo` prints that list on its own.
+Every `process` run ends with a **run summary**: how many files were filed, which were skipped or failed and why, and what to check. That covers rows read from a scan, amounts converted from euros, and EOBs whose amounts don't add up. It also lists files in the folder that aren't PDFs, such as photos, which are never read. After a real run it adds a **to-do list from the sheet**: rows owed but not yet paid, by year and provider. `todo` prints that list on its own. Both end with a link to the sheet.
 
 ### Amazon HSA/FSA purchases
 

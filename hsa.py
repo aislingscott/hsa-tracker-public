@@ -1455,6 +1455,19 @@ def summarize_run(ws, dry_run: bool) -> None:
     else:
         CONSOLE.print("\n[dim]Dry run: the sheet wasn't opened, so there's no to-do list "
                       "from it. `hsa.py todo` prints it on its own.[/dim]")
+    print_sheet_link(ws)
+
+
+def print_sheet_link(ws=None) -> None:
+    """Print a link to the sheet: the HSA tab itself when it's open, else the
+    spreadsheet from SPREADSHEET_ID. Prints nothing if neither is known."""
+    if ws is not None:
+        url = ws.url
+    elif sid := cfg("SPREADSHEET_ID", required=False):
+        url = f"https://docs.google.com/spreadsheets/d/{sid}/edit"
+    else:
+        return
+    CONSOLE.print(f"\n[bold]Sheet:[/bold] {url}", soft_wrap=True)
 
 
 # ---------- pipeline ----------
@@ -1969,6 +1982,7 @@ def cmd_todo(args) -> None:
     """Print what the sheet says is still missing, without processing anything."""
     ws = open_sheet(gspread_client())
     print_sheet_todo(with_retries(ws.get_all_values))
+    print_sheet_link(ws)
 
 
 def cmd_rename(args) -> None:
