@@ -1,0 +1,15 @@
+.venv/
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+processed.json
+rename_log.json
+__pycache__/
+*.pyc
+sheet_backup_*.json
+token.json*
+# Personal sheet exports (contain PHI/payment data)
+data/
+fx_rates.json

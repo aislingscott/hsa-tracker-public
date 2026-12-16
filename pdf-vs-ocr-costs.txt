@@ -1,0 +1,78 @@
+Reading scanned / photographed PDFs: send the PDF to Claude vs. local OCR
+=========================================================================
+Written 2026-12-13. Prices are Anthropic's list prices for the model hsa.py
+uses (CLAUDE_MODEL = claude-haiku-4-5): $1 per million input tokens, $5 per
+million output tokens. Check current prices before relying on the numbers.
+
+WHAT hsa.py DOES NOW
+--------------------
+Normal PDFs (with a text layer) go the cheap way: pdfplumber pulls the text and
+only the text is sent to Claude.
+
+The PDF itself is sent to Claude, which then reads every page as an image as
+well as its text, only when:
+  * the PDF has no text layer at all (a scan or phone photo), or
+  * the text layer is garbled: more than 8% of its words look like OCR damage
+    ("WALG NON-S1IC PA|: 2I|NX3IN 10S"). A pharmacy till receipt scored 11%;
+    every clean PDF in the test inbox scored 3.5% or less. The cutoff is
+    GARBLED_THRESHOLD in hsa.py, or
+  * a text layer looked fine but nothing could be extracted from it (then the
+    PDF is sent as a retry, so that file costs one wasted text attempt).
+
+MEASURED TOKEN COUNTS (receipt prompt, sample files)
+-----------------------------------------------------------------------
+                                     pages   text route   PDF route
+  Optician invoice (scan)              2        347*        3,467
+  Pharmacy till receipt (bad OCR)      1        755         2,328
+  Lab receipt                          1        736         2,300
+  Amazon order summary                 1        864         2,436
+  Insurer EOB                          4      2,842         9,208
+  * the scan has no text, so the text route sends only the prompt and fails.
+
+Rule of thumb: the PDF route adds about 1,600 input tokens per page.
+
+COST PER DOCUMENT (input + ~400 output tokens, 2 Claude calls per file:
+classify + extract)
+-----------------------------------------------------------------------
+  text route, 1-page receipt ............ about $0.003-0.004
+  PDF route, 1-page receipt ............. about $0.007
+  PDF route, 2-page scan ................ about $0.009
+  PDF route, 4-page EOB ................. about $0.02
+  Text-then-PDF retry (rare) ............ about $0.008 (one text attempt is wasted)
+
+  A sample inbox: 35 files, 3 took the PDF route (2 scans, 1 bad-OCR receipt)
+  -> roughly 2 cents extra.
+  Even if every file took the PDF route it would be about 35 cents.
+
+THE ALTERNATIVE: LOCAL OCR (e.g. Tesseract via `brew install ocrmypdf`)
+-----------------------------------------------------------------------
+  Cost:     $0 per file for the OCR itself; the OCR'd text then goes through
+            the text route (~$0.003-0.004 per file). Saves about $0.004 per
+            scanned page compared with sending the PDF.
+  Setup:    install Tesseract + ocrmypdf (a few hundred MB), plus a language
+            pack (`tesseract-lang`) for any non-English documents, and an
+            extra code path that runs it.
+  Quality:  weakest exactly where it is needed. Thermal till receipts and
+            phone photos OCR badly (the garbled example above is an OCR
+            result). Handwritten notes on an invoice are not read at all.
+            Table layouts lose their columns, so amounts can attach to the
+            wrong line.
+
+A NOTE ON THE MODEL
+-------------------
+hsa.py uses Claude Haiku 4.5, a small low-cost model. A larger model reads
+images better, at several times the per-token price. At this volume that would
+still be well under $1 for a whole inbox, but it is a separate choice.
+
+Haiku can get item labels wrong: when Haiku reads a photo, it can mislabel
+items (in testing it called wound dressings "menstrual products"). The amounts
+were still right. Check the Category and Service Description columns for files
+that went the PDF route, and correct a label in the sheet if it is off.
+
+RECOMMENDATION
+--------------
+Keep the PDF-to-Claude fallback. At this volume (a few scans a year) it costs
+cents, needs nothing installed, and reads receipts that local OCR gets wrong.
+Local OCR would only pay off if you processed thousands of scanned pages a
+month, and even then you would want to keep the Claude-PDF route as the backup
+for the receipts OCR garbles.
